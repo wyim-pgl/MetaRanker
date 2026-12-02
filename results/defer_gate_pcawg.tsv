@@ -1,0 +1,4 @@
+model	scope	rule	n_total	n_deferred	n_kept	kept_top1_correct	kept_top1_acc	deferred_top1_correct	deferred_top1_acc
+MetaRanker_Linear	case	defer if top1_prob<0.75 or entropy_bits>1.0	109	63	46	15	0.3261	24	0.3810
+MetaRanker_Linear	control	defer if top1_prob<0.75 or entropy_bits>1.0	383	97	286	285	0.9965	84	0.8660
+MetaRanker_Linear	combined	defer if top1_prob<0.75 or entropy_bits>1.0	492	160	332	300	0.9036	108	0.6750

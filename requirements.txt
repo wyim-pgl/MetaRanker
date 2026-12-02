@@ -1,0 +1,7 @@
+# Versions used to produce the committed results (Python 3.12.15, Linux x86_64).
+# Other versions run the code, but GBDT results can differ slightly between
+# scikit-learn builds; see README "Reproducibility".
+numpy==2.5.4
+scipy==1.18.0
+scikit-learn==1.9.1
+matplotlib==3.11.2

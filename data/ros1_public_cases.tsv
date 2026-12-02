@@ -1,0 +1,7 @@
+window_id	source	partner	partner_donor_exon	ros1_region	observed_acceptor	alphagenome_top	spliceai_first_ge_0.5	pangolin_first_ge_0.5	rule_next_exon	rule_next_inframe_exon
+TCGA-64-1680	TCGA (PCAWG consensus SV; TumorFusions RNA)	CD74	E6	intron33	E34	E34	E34	E34	E34	E34
+TCGA-86-8278	TCGA (TumorFusions / Zhao Table S7 RNA split read)	CD74	E6	intron32	E34	E34	E34	E33	E33	E34
+NSLC-0290-T01 / NSLC-HOKO-0115	Sherlock-Lung (Yang S2 WGS; Zhao S7 RNA)	CD74	E6	intron28	E32	E31	E29	E29	E29	E29
+MSK P-0024572-T01-IM6	MSK-CHORD (cBioPortal msk_chord_2024)	CD74	E6	intron32	E34	E34	E34	E34	E33	E34
+MSK P-0040577-T01-IM6	MSK-CHORD (cBioPortal msk_chord_2024)	CD74	E6	intron32	E34	E34	altE3	E34	E33	E34
+GSE40419 S39 (GSM993681)	GEO GSE40419 (Seo 2012) RNA-seq	CD74	E6	intron33	E34	E34	E34	E34	E34	E34
