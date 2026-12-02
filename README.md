@@ -112,7 +112,7 @@ These thresholds were chosen after looking at the PCAWG results. They were not p
 Python 3.10 or newer. The committed results were produced with Python 3.12.15 and the versions pinned in `requirements.txt` (NumPy 2.5.4, SciPy 1.18.0, scikit-learn 1.9.1, Matplotlib 3.11.2).
 
 ```bash
-git clone <this repository> MetaRanker
+git clone https://github.com/wyim-pgl/MetaRanker.git MetaRanker
 cd MetaRanker
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
@@ -295,7 +295,7 @@ Raw sequence model input/output arrays are not included.
 
 ### Sequence models
 
-- **AlphaGenome**: Avsec Ž, et al. *Nature* (2026). DOI: [10.1038/s41586-025-10014-0](https://doi.org/10.1038/s41586-025-10014-0). Predictions were obtained through the AlphaGenome API. **The repository redistributes AlphaGenome-derived values** (junction values in `donor_alternatives_lung.tsv.gz` and derived features in the candidate tables). Whether this is allowed must be checked against Google DeepMind's AlphaGenome API terms of use before publication.
+- **AlphaGenome**: Avsec Ž, et al. *Nature* (2026). DOI: [10.1038/s41586-025-10014-0](https://doi.org/10.1038/s41586-025-10014-0). Predictions were obtained through the AlphaGenome API. The repository includes AlphaGenome-derived values (junction values in `donor_alternatives_lung.tsv.gz` and derived features in the candidate tables) so that the results can be reproduced without API access. Use of these values remains subject to Google DeepMind's AlphaGenome terms of use; new predictions require your own AlphaGenome API access.
 - **SpliceAI** 1.3.1: Jaganathan K, et al. *Cell* 176, 535–548 (2019). DOI: [10.1016/j.cell.2018.12.015](https://doi.org/10.1016/j.cell.2018.12.015). SpliceAI is distributed by Illumina under its own licence terms; only scores computed with it are included here.
 - **Pangolin**: Zeng T, Li YI. *Genome Biology* 23, 103 (2022). DOI: [10.1186/s13059-022-02664-4](https://doi.org/10.1186/s13059-022-02664-4). Only scores computed with it are included here; see the Pangolin repository for its licence.
 
@@ -320,6 +320,7 @@ If you use MetaRanker, please cite this repository and the data and model source
   title  = {MetaRanker: probabilistic re-ranking of 3' partner splice acceptors after DNA fusion breakpoints},
   author = {Choi, Jene},
   year   = {2026},
+  url    = {https://github.com/wyim-pgl/MetaRanker},
   note   = {Copyright (c) 2026 Jene Choi, M.D., Department of Pathology, AMC Cancer Institute. MIT License.}
 }
 ```
