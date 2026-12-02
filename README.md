@@ -126,7 +126,7 @@ The optional primer-design step (§5.1) also needs `pip install -r requirements-
 
 ```bash
 make all     # error decomposition, CV training, zero-shot ROS1, both figures (about 1 minute)
-make test    # 18 unit tests (9 primer-design tests skip without primer3-py, Biopython and BLAST+)
+make test    # 22 unit tests; 9 primer-design tests skip without primer3-py, Biopython and BLAST+, and 1 skips without tntblast
 ```
 
 Individual steps:
@@ -225,6 +225,36 @@ Target table columns: `sample_id`, `rank` (1–3), `partner_transcript`, `partne
 The label map links ROS1 labels to transcripts: `E1`–`E43` to ROS1-202 `ENST00000368508.7` (same exons as RefSeq `NM_002944.3`), and `altE3` to exon 3 of ROS1-203 `ENST00000403284.2`. CD74 exon 6 of `NM_001025159.3` is exon 6 of `ENST00000009530.13`. Unannotated (cryptic) candidates have no transcript template; `make_targets.py` skips them and reports them.
 
 **Example run.** `primers/examples/public_ros1_output/` holds the result for the six public cases (`--seed 20261202`). All 18 targets passed, with no off-target transcript product. In every sample the forward primer sits in CD74 exon 6 and is shared by all three targets. Every primer Tm is 59.9–60.2 °C (pair ΔTm ≤ 0.3 °C), and amplicons are 85–150 bp.
+
+#### Independent check with ThermonucleotideBLAST (optional)
+
+`primers/validate_tntblast.py` re-checks the finished primer sets with [ThermonucleotideBLAST](https://github.com/jgans/thermonucleotideBLAST) (`tntblast` 2.66). tntblast predicts PCR products from primer–target melting temperature and free energy (SantaLucia nearest-neighbour model), not from alignment scores, so it is an independent check on the BLAST+ step. It runs three searches:
+
+1. **On-target.** Every assay is searched against `templates.fasta`. It must give a product on its own template at the designed amplicon length. Products on the other candidate templates of the same sample are listed (`cross_template_products`).
+2. **Background.** Every assay is searched against the whole transcriptome (GENCODE v46 transcripts). Any predicted product on a normal transcript fails the assay; this includes products primed by a single primer in both orientations (`--single-primer-pcr T`).
+3. **Multiplex.** All primers of one sample are searched together in a single reaction (`--plex T`) against the transcriptome, so that products from any primer combination within the set are caught.
+
+```bash
+zcat gencode.v46.transcripts.fa.gz > gencode.v46.transcripts.fa     # tntblast is very slow on gzipped FASTA
+python3 -B primers/validate_tntblast.py --spec out/primers/primer_spec.tsv \
+    --templates out/primers/templates.fasta --background gencode.v46.transcripts.fa \
+    --out-dir out/primers/tntblast            # or: make primers-validate BACKGROUND=...
+```
+
+Defaults:
+
+- **`--min-tm 45`.** A binding site is counted down to a primer–target Tm of 45 °C. This is deliberately well below the on-target Tm, so weak priming is still reported.
+- **Reaction conditions:** 2 kb maximum product, 0.05 M Na⁺, 250 nM primer.
+- **Tm scale.** tntblast has no Mg²⁺ correction, so its Tm values are about 6 °C lower than primer3's for the same primer (about 54 °C instead of 60 °C). Compare tntblast Tm values only with each other.
+
+Output: `tntblast_validation.tsv`, with one row per assay. Columns are the expected and found on-target amplicon, the on-target Tm of each primer, cross-template products, off-target products, multiplex off-target products and status. The raw tntblast reports are kept in `raw/`. Install with `conda install -c bioconda tntblast`; the bioconda package is called `tntblast`, not `thermonucleotideblast`. Pass `--tntblast PATH` if the binary is not on `PATH`.
+
+**Example.** `primers/examples/public_ros1_output/tntblast/` holds the result for the six-case example, run against the full GENCODE v46 transcriptome (about 3 minutes on 12 threads).
+
+- All 18 assays produced their designed amplicon on their own template (85–150 bp; on-target primer Tm 53.9–54.2 °C on the tntblast scale).
+- No off-target product was found, either per assay or in the per-sample multiplex searches.
+- The only cross-template products are the expected E35-primer products on E34-joined templates (203 bp), because exon 34 is shorter than the 150 nt template flank.
+- As a positive control for the background search, a CD74-internal primer pair returned products on CD74 transcripts in the same database.
 
 These primers are computational designs only. They have not been tested in the laboratory.
 
@@ -358,6 +388,7 @@ Raw sequence model input/output arrays are not included.
 
 - Primer3 / primer3-py: Untergasser A, et al. *Nucleic Acids Res* 40, e115 (2012). DOI: [10.1093/nar/gks596](https://doi.org/10.1093/nar/gks596) (GPL-2.0)
 - BLAST+: Camacho C, et al. *BMC Bioinformatics* 10, 421 (2009). DOI: [10.1186/1471-2105-10-421](https://doi.org/10.1186/1471-2105-10-421) (public domain)
+- ThermonucleotideBLAST: Gans JD, Wolinsky M. *Nucleic Acids Res* 36, e74 (2008). DOI: [10.1093/nar/gkn301](https://doi.org/10.1093/nar/gkn301) (see the repository for its licence)
 - Biopython: Cock PJA, et al. *Bioinformatics* 25, 1422–1423 (2009). DOI: [10.1093/bioinformatics/btp163](https://doi.org/10.1093/bioinformatics/btp163)
 - GENCODE release 46 (transcripts and annotation): Frankish A, et al. *Nucleic Acids Res* (GENCODE). Not redistributed; downloaded by the user.
 

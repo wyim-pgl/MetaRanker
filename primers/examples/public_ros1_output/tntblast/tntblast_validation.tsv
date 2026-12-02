@@ -1,0 +1,19 @@
+sample_id	target	expected_amplicon_bp	on_target_amplicon_bp	on_target_fwd_tm	on_target_rev_tm	cross_template_products	n_offtarget_products	offtarget_products	multiplex_offtarget_products	status
+GSE40419 S39 (GSM993681)	A	119	119	53.9	53.9	GSE40419_S39_(GSM993681)|C:203bp	0	none	none	pass
+GSE40419 S39 (GSM993681)	B	85	85	53.9	54.0	none	0	none	none	pass
+GSE40419 S39 (GSM993681)	C	141	141	53.9	54.0	none	0	none	none	pass
+MSK P-0024572-T01-IM6	A	138	138	53.9	54.2	none	0	none	none	pass
+MSK P-0024572-T01-IM6	B	141	141	53.9	54.0	none	0	none	none	pass
+MSK P-0024572-T01-IM6	C	119	119	53.9	53.9	MSK_P-0024572-T01-IM6|B:203bp	0	none	none	pass
+MSK P-0040577-T01-IM6	A	138	138	53.9	54.2	none	0	none	none	pass
+MSK P-0040577-T01-IM6	B	141	141	53.9	54.0	none	0	none	none	pass
+MSK P-0040577-T01-IM6	C	99	99	53.9	54.0	none	0	none	none	pass
+NSLC-0290-T01 / NSLC-HOKO-0115	A	92	92	53.9	54.0	none	0	none	none	pass
+NSLC-0290-T01 / NSLC-HOKO-0115	B	123	123	53.9	54.2	none	0	none	none	pass
+NSLC-0290-T01 / NSLC-HOKO-0115	C	150	150	53.9	54.0	none	0	none	none	pass
+TCGA-64-1680	A	85	85	53.9	54.0	none	0	none	none	pass
+TCGA-64-1680	B	119	119	53.9	53.9	TCGA-64-1680|C:203bp	0	none	none	pass
+TCGA-64-1680	C	141	141	53.9	54.0	none	0	none	none	pass
+TCGA-86-8278	A	85	85	53.9	54.0	none	0	none	none	pass
+TCGA-86-8278	B	141	141	53.9	54.0	none	0	none	none	pass
+TCGA-86-8278	C	138	138	53.9	54.2	none	0	none	none	pass

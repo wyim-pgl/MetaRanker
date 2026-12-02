@@ -1,6 +1,6 @@
 PY ?= python3 -B
 
-.PHONY: all candidates errors train zeroshot figures test primers
+.PHONY: all candidates errors train zeroshot figures test primers primers-validate
 
 # Reproduce every result table and figure from the files in data/.
 all: errors train zeroshot figures
@@ -37,3 +37,9 @@ primers:
 	   --partner-transcript ENST00000009530.13 --partner-exon 6 --out primers/examples/public_ros1_targets.tsv
 	$(PY) primers/design_primers.py --targets primers/examples/public_ros1_targets.tsv \
 	   --transcripts $(TRANSCRIPTS) --gtf $(GTF) --out-dir out/primers --seed 20261202
+
+# Optional ThermonucleotideBLAST check of the designed primers (needs tntblast on PATH and an
+# uncompressed transcript FASTA): make primers-validate BACKGROUND=gencode.v46.transcripts.fa
+primers-validate:
+	$(PY) primers/validate_tntblast.py --spec out/primers/primer_spec.tsv \
+	   --templates out/primers/templates.fasta --background $(BACKGROUND) --out-dir out/primers/tntblast
