@@ -1,0 +1,5 @@
+# Optional: primer design (primers/design_primers.py). Also needs NCBI BLAST+ (blastn,
+# makeblastdb) on PATH; tested with BLAST+ 2.12.0.
+-r requirements.txt
+primer3-py==2.4.0
+biopython==1.88

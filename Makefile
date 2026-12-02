@@ -1,6 +1,6 @@
 PY ?= python3 -B
 
-.PHONY: all candidates errors train zeroshot figures test
+.PHONY: all candidates errors train zeroshot figures test primers
 
 # Reproduce every result table and figure from the files in data/.
 all: errors train zeroshot figures
@@ -28,3 +28,12 @@ figures:
 
 test:
 	$(PY) -m unittest discover -s tests -v
+
+# Optional primer design for the public ROS1 examples. Needs requirements-primers.txt, BLAST+
+# and GENCODE v46 files: make primers TRANSCRIPTS=gencode.v46.transcripts.fa.gz GTF=gencode.v46.annotation.gtf.gz
+primers:
+	$(PY) primers/make_targets.py --windows results/ros1_public_zeroshot.tsv \
+	   --label-map primers/ros1_label_map_gencode_v46.tsv \
+	   --partner-transcript ENST00000009530.13 --partner-exon 6 --out primers/examples/public_ros1_targets.tsv
+	$(PY) primers/design_primers.py --targets primers/examples/public_ros1_targets.tsv \
+	   --transcripts $(TRANSCRIPTS) --gtf $(GTF) --out-dir out/primers --seed 20261202

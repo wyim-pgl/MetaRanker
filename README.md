@@ -120,11 +120,13 @@ pip install -r requirements.txt
 
 No GPU, network access or AlphaGenome API key is needed. All model outputs used here are precomputed and shipped in `data/`.
 
+The optional primer-design step (§5.1) also needs `pip install -r requirements-primers.txt` (primer3-py 2.4.0, Biopython 1.88) and NCBI BLAST+ (`blastn`, `makeblastdb`; tested with 2.12.0) on `PATH`.
+
 ## 4. Quick start and reproducing every result
 
 ```bash
 make all     # error decomposition, CV training, zero-shot ROS1, both figures (about 1 minute)
-make test    # 9 unit tests, including a full CV retrain compared with results/cv_performance.tsv
+make test    # 18 unit tests (9 primer-design tests skip without primer3-py, Biopython and BLAST+)
 ```
 
 Individual steps:
@@ -172,6 +174,59 @@ Points to watch when computing features for new data:
 - Build the pool as in §2.1. Features such as ranks, shares, `annot_order_inv` and `n_annot_upstream` depend on which candidates are in the pool.
 - Use the same AlphaGenome tracks (lung `UBERON:0002048` polyA+ and total RNA-seq junctions, 1 Mb context), SpliceAI and Pangolin scores as the training data. Other tissues or model versions are a distribution shift.
 - `zeroshot_ros1.py` and `build_candidates.py` show the feature code for hg38 60 kb constructs and hg19 45 kb windows respectively.
+
+### 5.1 Primer design for the top-3 junctions (optional)
+
+`primers/design_primers.py` turns MetaRanker's top-3 candidate junctions per sample into a blinded RT-qPCR primer specification table. The idea is that RNA confirmation tests only the few junctions MetaRanker leaves open, rather than the whole partner–ROS1 region.
+
+How it works:
+
+1. **Templates (Biopython).** For each candidate, take the last 150 nt of the 5′ partner donor exon and the first 150 nt of the candidate 3′ acceptor exon from the GENCODE v46 transcript cDNA, using exon lengths from the GENCODE v46 GTF. Join them into the expected fusion cDNA (`templates.fasta`). If an acceptor exon is shorter than 150 nt, the template continues into the next exon, as in mature mRNA.
+2. **Primer search (primer3-py).** Place one forward primer common to all three targets in the partner segment, and one reverse primer per target in its acceptor segment, so that every product spans the junction. Default limits suit fragmented FFPE RNA:
+   - amplicon 80–150 bp;
+   - Tm 58–62 °C, with pair ΔTm ≤ 2 °C;
+   - primer GC 35–65%;
+   - no homopolymer run longer than 4 (this excludes runs such as the TTTTT stretch and low-GC start of ROS1 exon 34);
+   - primer3 thermodynamic limits on hairpins and on self- and pair dimers.
+
+   Reverse primers within one sample are also checked against each other for dimers (Tm ≤ 45 °C) and joint products, so the set can be multiplexed.
+3. **Specificity (BLAST+ `blastn-short`).** Every primer is aligned to all GENCODE v46 transcripts. A binding site is a hit whose 3′ end is aligned, with at most 3 mismatches in total. A pair is rejected if any annotated transcript has forward- and reverse-oriented binding sites in PCR orientation within 2 kb. This covers wild-type ROS1, the normal partner transcript, and anything else, including near-matches at the junction. The next-best primer3 candidate is then tried.
+
+Outputs, in `--out-dir`:
+
+| File | Content |
+|---|---|
+| `primer_spec.tsv` | Bench sheet: `sample_id`, `target` (A/B/C), `fwd_seq`, `rev_seq`, `Tm` (lower of the pair's two Tm values, °C), `amplicon_bp` |
+| `primer_spec_key.tsv` | Unblinded key: letter → MetaRanker rank, partner and acceptor exons, both Tm values, ΔTm, GC, distance of each primer from the junction, primer3 penalty, number of transcripts each primer binds, off-target products, cross-target products, status |
+| `templates.fasta` | Expected fusion cDNA per sample and letter (junction after nt 150) |
+| `design_log.tsv` | Pass/fail reason per target |
+
+**Blinding.** The letters A/B/C are a random permutation within each sample (`--seed` makes it reproducible), so the bench sheet does not reveal which target MetaRanker ranked first. Keep `primer_spec_key.tsv` away from the people running and reading the assay until results are recorded.
+
+**Cross-target products.** A reverse primer in exon N also primes a fusion joined to an upstream exon, because that cDNA continues into exon N. For example, the E34 reverse primer gives a 332 bp product on an E33-joined fusion. These products are longer than the 80–150 bp target amplicons. They are listed in the key (`cross_target_products`) rather than rejected; interpret them by product size or melt curve.
+
+Usage:
+
+```bash
+# 1) top-3 MetaRanker calls -> target table (labels mapped to GENCODE v46 transcript exons)
+python3 -B primers/make_targets.py --windows results/ros1_public_zeroshot.tsv \
+    --label-map primers/ros1_label_map_gencode_v46.tsv \
+    --partner-transcript ENST00000009530.13 --partner-exon 6 --out targets.tsv
+# 2) templates, primer3 search, BLAST check, blinded TSV
+python3 -B primers/design_primers.py --targets targets.tsv \
+    --transcripts gencode.v46.transcripts.fa.gz --gtf gencode.v46.annotation.gtf.gz \
+    --out-dir out/primers --seed 20261202
+```
+
+The same two steps run with `make primers TRANSCRIPTS=... GTF=...`. The GENCODE v46 files are not shipped; download them from the [GENCODE release 46 page](https://www.gencodegenes.org/human/release_46.html). The first run builds a BLAST database of the transcripts in `out/primers/blastdb/`, which takes about 3 minutes. A prebuilt database can be passed with `--blast-db`.
+
+Target table columns: `sample_id`, `rank` (1–3), `partner_transcript`, `partner_exon`, `acceptor_transcript`, `acceptor_exon`, and optionally `acceptor_label`. All targets of a sample must share one partner donor exon.
+
+The label map links ROS1 labels to transcripts: `E1`–`E43` to ROS1-202 `ENST00000368508.7` (same exons as RefSeq `NM_002944.3`), and `altE3` to exon 3 of ROS1-203 `ENST00000403284.2`. CD74 exon 6 of `NM_001025159.3` is exon 6 of `ENST00000009530.13`. Unannotated (cryptic) candidates have no transcript template; `make_targets.py` skips them and reports them.
+
+**Example run.** `primers/examples/public_ros1_output/` holds the result for the six public cases (`--seed 20261202`). All 18 targets passed, with no off-target transcript product. In every sample the forward primer sits in CD74 exon 6 and is shared by all three targets. Every primer Tm is 59.9–60.2 °C (pair ΔTm ≤ 0.3 °C), and amplicons are 85–150 bp.
+
+These primers are computational designs only. They have not been tested in the laboratory.
 
 ## 6. Results
 
@@ -298,6 +353,15 @@ Raw sequence model input/output arrays are not included.
 - **AlphaGenome**: Avsec Ž, et al. *Nature* (2026). DOI: [10.1038/s41586-025-10014-0](https://doi.org/10.1038/s41586-025-10014-0). Predictions were obtained through the AlphaGenome API. The repository includes AlphaGenome-derived values (junction values in `donor_alternatives_lung.tsv.gz` and derived features in the candidate tables) so that the results can be reproduced without API access. Use of these values remains subject to Google DeepMind's AlphaGenome terms of use; new predictions require your own AlphaGenome API access.
 - **SpliceAI** 1.3.1: Jaganathan K, et al. *Cell* 176, 535–548 (2019). DOI: [10.1016/j.cell.2018.12.015](https://doi.org/10.1016/j.cell.2018.12.015). SpliceAI is distributed by Illumina under its own licence terms; only scores computed with it are included here.
 - **Pangolin**: Zeng T, Li YI. *Genome Biology* 23, 103 (2022). DOI: [10.1186/s13059-022-02664-4](https://doi.org/10.1186/s13059-022-02664-4). Only scores computed with it are included here; see the Pangolin repository for its licence.
+
+### Primer-design tools and reference
+
+- Primer3 / primer3-py: Untergasser A, et al. *Nucleic Acids Res* 40, e115 (2012). DOI: [10.1093/nar/gks596](https://doi.org/10.1093/nar/gks596) (GPL-2.0)
+- BLAST+: Camacho C, et al. *BMC Bioinformatics* 10, 421 (2009). DOI: [10.1186/1471-2105-10-421](https://doi.org/10.1186/1471-2105-10-421) (public domain)
+- Biopython: Cock PJA, et al. *Bioinformatics* 25, 1422–1423 (2009). DOI: [10.1093/bioinformatics/btp163](https://doi.org/10.1093/bioinformatics/btp163)
+- GENCODE release 46 (transcripts and annotation): Frankish A, et al. *Nucleic Acids Res* (GENCODE). Not redistributed; downloaded by the user.
+
+These tools are called or imported at run time and are not redistributed.
 
 ### Public ROS1 cases
 
